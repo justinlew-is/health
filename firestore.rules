@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /private/archive {
+      allow get: if request.auth != null
+        && request.auth.uid == 'OWNER_UID'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.firebase.sign_in_second_factor == 'totp'
+        && request.time.toMillis() < (request.auth.token.auth_time + 120) * 1000;
+    }
+  }
+}

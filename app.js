@@ -1,5 +1,11 @@
+import {initializeApp} from './firebase-app.js'
+import {initializeAuth,multiFactor,sendEmailVerification,inMemoryPersistence,signInWithEmailAndPassword,getMultiFactorResolver,TotpMultiFactorGenerator,sendPasswordResetEmail,signOut} from './firebase-auth.js'
+import config from './config.js'
+const auth=initializeAuth(initializeApp(config),{persistence:inMemoryPersistence})
+let envelope=null
+import qrcode from './qr.js'
 'use strict'
-const $=s=>document.querySelector(s), form=$('form'), input=$('input'),submit=$('form button')
+const $=s=>document.querySelector(s), form=$('form'), input=$('#secret'),submit=$('#submit')
 let frame,deadline=0,epoch=0,urls=[]
 const idle=600000
 function activity(){
@@ -7,7 +13,7 @@ function activity(){
  deadline=Date.now()+idle
 }
 function lock(){
- epoch++;deadline=0
+ epoch++;deadline=0;factor(null); busy(false); envelope=null;void signOut(auth)
  if(frame)frame.remove()
  frame=null;delete window.vaultFile
  for(const url of urls)URL.revokeObjectURL(url)
@@ -21,21 +27,82 @@ function expire(){if(deadline&&Date.now()>=deadline)lock()}
 setInterval(expire,1000)
 document.addEventListener('visibilitychange',expire)
 if(top!==self)document.body.replaceChildren()
+const email=$('#email'),code=$('#code'),reset=$('#reset'),back=$('#back'),msg=$('#msg')
+function busy(b){submit.disabled=reset.disabled=back.disabled=b}
+function factor(next){
+ if(!next)$('#setup').replaceChildren()
+ envelope=next
+ email.disabled=input.disabled=$('#credentials').hidden=reset.hidden=!!next
+ code.disabled=$('#factor').hidden=back.hidden=!next
+ code.value=input.value=''
+ submit.textContent=next?'Verify and open':'Sign in'
+ msg.className='';msg.textContent=''
+ if(next){activity();code.focus()}
+}
+back.onclick=lock
+reset.onclick=async()=>{
+ if(!email.reportValidity())return
+ busy(true);msg.textContent='';msg.className=''
+ try{
+  await sendPasswordResetEmail(auth,email.value.trim())
+  msg.className='ok';msg.textContent='If the address is registered, check your inbox and spam folder for a reset link. Your authenticator is still required.'
+ }catch{msg.textContent='Unable to request a reset right now. Try again later.'}
+ finally{busy(false)}
+}
 form.onsubmit=async event=>{
  event.preventDefault()
  const session=++epoch
- submit.disabled=true;submit.textContent='Opening…';$('#msg').textContent=''
- let secret=input.value;input.value=''
+ busy(true);msg.textContent='';msg.className=''
  let verified=false
  try{
-  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'PBKDF2',false,['deriveKey'])
-  secret=''
-  const response=await fetch('./password.bin',{credentials:'omit',redirect:'error',mode:'same-origin',cache:'no-store'})
-  if(!response.ok)throw Error()
-  const envelope=new Uint8Array(await response.arrayBuffer())
-  if(envelope.length!==84)throw Error()
-  const wrappingKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:envelope.subarray(0,24),iterations:1200000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt'])
-  const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:envelope.subarray(24,36)},wrappingKey,envelope.subarray(36)))
+  if(!envelope){
+   const request=signInWithEmailAndPassword(auth,email.value.trim(),input.value)
+   input.value=''
+   try{await request}
+   catch(e){
+    if(e.code!=='auth/multi-factor-auth-required'||session!==epoch)throw e
+    const resolver=getMultiFactorResolver(auth,e)
+    const hint=resolver.hints.find(h=>h.factorId===TotpMultiFactorGenerator.FACTOR_ID)
+    if(!hint)throw e
+    factor({resolver,hint});busy(false);return
+   }
+   const user=auth.currentUser
+   if(!user||session!==epoch)return
+   if(!user.emailVerified){
+    await sendEmailVerification(user)
+    await signOut(auth);lock()
+    msg.className='ok';msg.textContent='Open the verification email, then sign in again.'
+    return
+   }
+   const mfa=multiFactor(user)
+   if(mfa.enrolledFactors.length)throw Error()
+   const secret=await TotpMultiFactorGenerator.generateSecret(await mfa.getSession())
+   if(session!==epoch)return
+   const qr=qrcode(0,'M')
+   qr.addData(secret.generateQrCodeUrl(user.email,'Personal Records'));qr.make()
+   const img=new Image()
+   img.alt='Authenticator setup QR code';img.style.width='100%';img.src=qr.createDataURL(5)
+   $('#setup').replaceChildren('Scan with your authenticator app, then enter the six-digit code.',img)
+   factor({secret,mfa});submit.textContent='Confirm authenticator';busy(false);return
+  }
+  if(envelope.secret){
+   await envelope.mfa.enroll(TotpMultiFactorGenerator.assertionForEnrollment(envelope.secret,code.value),'Authenticator')
+   await signOut(auth);lock()
+   msg.className='ok';msg.textContent='Authenticator connected. Sign in again with a fresh code.'
+   return
+  }
+  const proof=TotpMultiFactorGenerator.assertionForSignIn(envelope.hint.uid,code.value)
+  code.value=''
+  const {user}=await envelope.resolver.resolveSignIn(proof)
+  if(!user.emailVerified||session!==epoch)throw Error()
+  const token=await user.getIdToken()
+  await signOut(auth)
+  if(session!==epoch)return
+  envelope=null;submit.textContent='Opening…'
+  const res=await fetch('https://firestore.googleapis.com/v1/projects/'+config.projectId+'/databases/(default)/documents/private/archive',{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error'})
+  if(!res.ok||session!==epoch)throw Error()
+  const raw=Uint8Array.from(atob((await res.json()).fields.key.bytesValue),x=>x.charCodeAt(0))
+  if(raw.length!==32)throw Error()
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
   raw.fill(0)
   async function open(name){
@@ -83,6 +150,6 @@ form.onsubmit=async event=>{
   $('main').hidden=true;$('header').hidden=false;activity();document.body.append(frame)
  }catch{
   if(session!==epoch)return
-  lock();$('#msg').textContent=verified?'Unable to load the archive. Check your connection.':'Unable to unlock. Check your password and your connection.'
+  lock();$('#msg').textContent=verified?'Unable to load the archive. Check your connection.':'Sign-in failed. Check your details and try again.'
  }
 }
