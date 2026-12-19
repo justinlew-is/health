@@ -4,15 +4,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; connect-src 'self'; style-src 'unsafe-inline'; img-src blob: data:; frame-src 'self' blob:; object-src blob:; base-uri 'none'; form-action 'none'">
-<title>Private vault</title><link rel="icon" href="data:,">
+<title>Health record</title><link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#143733;font:16px/1.5 system-ui}main{display:grid;place-items:center;min-height:100dvh;padding:20px}form{background:white;border:1px solid #d8e2db;border-radius:22px;box-shadow:0 20px 58px #24453c0d;padding:clamp(24px,6vw,44px);width:min(100%,440px)}h1{font:normal 36px Georgia;margin:24px 0 10px}p,small{color:#516860}label{display:block;font-weight:600;font-size:14px;margin:26px 0 7px}input,button{font:inherit;border-radius:10px;padding:12px;width:100%;border:1px solid #abc1b8}button{cursor:pointer;color:white;background:#11685e;border:0;font-weight:600;margin:14px 0}button:disabled{opacity:.6}small{display:block;font-size:13px}svg{color:#12695d}#msg{color:#9c421c}header{height:42px;background:#103933;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px}header button{width:auto;padding:5px 14px;margin:0}iframe{display:block;border:0;width:100%;height:calc(100dvh - 42px)}[hidden]{display:none!important}
 </style></head><body>
-<main><form autocomplete="off">
+<main><form autocomplete="on">
 <svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="16" width="28" height="21" rx="5"/><path d="M12 16V11a8 8 0 0 1 16 0v5M20 24v6"/></svg>
-<h1>Private vault</h1><p>Enter your key to open the archive in this browser.</p>
-<label for="secret">Unlock key</label><input type="password" id="secret" required autocomplete="off" spellcheck="false" autocapitalize="off">
-<button>Unlock archive</button><div role="status" id="msg"></div><small>Locks after 10 minutes of inactivity. Downloads and separate previews stay open.</small>
+<h1>Health record</h1><p>Sign in to view your records on this device.</p>
+<label for="secret">Password</label><input type="password" id="secret" name="password" required autocomplete="current-password" spellcheck="false" autocapitalize="off">
+<button>Sign in</button><div role="status" id="msg"></div><small>Locks after 10 minutes of inactivity. Downloads and separate previews stay open.</small>
 </form></main>
-<header hidden>Private vault<button id="lock">Lock now</button></header>
+<header hidden>Health record<button id="lock">Lock now</button></header>
 <script src="app.js"></script></body></html>

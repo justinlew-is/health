@@ -13,7 +13,7 @@ function lock(){
  for(const url of urls)URL.revokeObjectURL(url)
  urls=[]
  $('header').hidden=true;$('main').hidden=false
- input.value='';submit.disabled=false;submit.textContent='Unlock archive';$('#msg').textContent=''
+ input.value='';submit.disabled=false;submit.textContent='Sign in';$('#msg').textContent=''
 }
 $('#lock').onclick=lock
 window.addEventListener('pagehide',lock)
@@ -25,12 +25,17 @@ form.onsubmit=async event=>{
  event.preventDefault()
  const session=++epoch
  submit.disabled=true;submit.textContent='Opening…';$('#msg').textContent=''
- let secret=input.value.trim();input.value=''
+ let secret=input.value;input.value=''
  let verified=false
  try{
-  if(!/^[\w-]{43}$/.test(secret))throw Error()
-  const raw=Uint8Array.from(atob(secret.replaceAll('-','+').replaceAll('_','/')+'='),x=>x.charCodeAt(0))
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'PBKDF2',false,['deriveKey'])
   secret=''
+  const response=await fetch('./password.bin',{credentials:'omit',redirect:'error',mode:'same-origin',cache:'no-store'})
+  if(!response.ok)throw Error()
+  const envelope=new Uint8Array(await response.arrayBuffer())
+  if(envelope.length!==84)throw Error()
+  const wrappingKey=await crypto.subtle.deriveKey({name:'PBKDF2',salt:envelope.subarray(0,24),iterations:1200000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['decrypt'])
+  const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:envelope.subarray(24,36)},wrappingKey,envelope.subarray(36)))
   const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
   raw.fill(0)
   async function open(name){
@@ -78,6 +83,6 @@ form.onsubmit=async event=>{
   $('main').hidden=true;$('header').hidden=false;activity();document.body.append(frame)
  }catch{
   if(session!==epoch)return
-  lock();$('#msg').textContent=verified?'Unable to load the archive. Check your connection.':'Unable to unlock. Check the key and your connection.'
+  lock();$('#msg').textContent=verified?'Unable to load the archive. Check your connection.':'Unable to unlock. Check your password and your connection.'
  }
 }
