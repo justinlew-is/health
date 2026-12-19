@@ -6,7 +6,6 @@ service cloud.firestore {
         && request.auth.uid == 'OWNER_UID'
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == 'password'
-        && request.auth.token.firebase.sign_in_second_factor == 'totp'
         && request.time.toMillis() < (request.auth.token.auth_time + 120) * 1000;
     }
   }

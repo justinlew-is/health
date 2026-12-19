@@ -13,12 +13,11 @@
 <h1>Health record</h1><p>Sign in to view your records on this device.</p>
 <div id="credentials">
 <label for="email">Email</label><input type="email" id="email" name="email" autocomplete="username" required autocapitalize="off" spellcheck="false">
-<label for="secret">Password</label><input type="password" id="secret" name="password" required autocomplete="current-password" minlength="10">
+<label for="secret">Password</label><input type="password" id="secret" name="password" required autocomplete="current-password">
 </div>
-<div id="factor" hidden><div id="setup"></div><label for="code">Authenticator code</label><input id="code" inputmode="numeric" pattern="[0-9]{6}" autocomplete="one-time-code" maxlength="6" disabled required></div>
 <button id="submit" type="submit">Sign in</button>
-<button id="reset" type="button">Forgot password?</button><button id="back" type="button" hidden>Back to sign in</button>
+<button id="reset" type="button">Forgot password?</button>
 <div role="status" id="msg"></div><small>Locks after 10 minutes of inactivity. Downloads and separate previews stay open.</small>
 </form></main>
 <header hidden>Health record<button id="lock">Lock now</button></header>
-<script type="module" src="app.js"></script></body></html>
+<script type="module" src="app.js?v=single"></script></body></html>
