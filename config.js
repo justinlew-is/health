@@ -1,0 +1,1 @@
+export default {"projectId": "jl-records-48d2b7", "apiKey": "AIzaSyAGpmyo7rHqIwEn-2UD_ca1rDKtue_6qHQ", "appId": "1:931429127209:web:95090266849ce9d115b838", "authDomain": "jl-records-48d2b7.firebaseapp.com"}
