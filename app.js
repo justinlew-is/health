@@ -64,9 +64,9 @@ form.onsubmit=async event=>{
   let html=await (await file('view')).text()
   const bridge=await (await file('bridge')).text()
   const libs=await Promise.all(['Print/pdf-lib.min.js','Print/book.js'].map(link))
-  await Promise.all(Object.keys(files).filter(p=>p.endsWith('.png')).map(link))
+  await Promise.all(Object.keys(files).filter(p=>/(png|jpeg)$/.test(p)).map(link))
   html=html.replace('/*BRIDGE*/',()=>bridge).replace('<script>/*LIBS*/</script>',()=>libs.map(u=>'<script src="'+u+'"></script>').join(''))
-  for(const [p,url] of Object.entries(resources))if(p.endsWith('.png'))html=html.replaceAll('"thumb":"'+p+'"','"thumb":"'+url+'"')
+  for(const [p,url] of Object.entries(resources))if(/(png|jpeg)$/.test(p))html=html.replaceAll('"thumb":"'+p+'"','"thumb":"'+url+'"')
   if(session!==epoch)return
   window.vaultFile=file
   frame=document.createElement('iframe');frame.title='Archive'
