@@ -5,10 +5,52 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; style-src 'unsafe-inline'; img-src blob: data:; frame-src 'self' blob:; object-src blob:; base-uri 'none'; form-action 'none'">
 <title>Health record</title><link rel="icon" href="data:,">
+<script>
+(()=>{
+ const root=document.documentElement,key='health.appearance.v1',system=matchMedia('(prefers-color-scheme: dark)')
+ const embedded=location.href==='about:srcdoc'
+ let mode='auto'
+ try{mode=embedded?parent.document.documentElement.dataset.preference:localStorage.getItem(key)}catch{}
+ function update(value){
+  mode=['dark','light'].includes(value)?value:'auto'
+  root.dataset.preference=mode
+  root.dataset.theme=mode==='auto'?(system.matches?'dark':'light'):mode
+  const menu=document.getElementById('appearance')
+  if(menu)menu.value=mode
+  document.querySelectorAll('.strip').forEach(c=>c.redrawTheme?.())
+ }
+ update(mode)
+ system.addEventListener('change',()=>update(mode))
+ addEventListener('storage',e=>{if(e.key===key||e.key===null)update(e.newValue)})
+ addEventListener('appearance-change',e=>update(e.detail))
+ addEventListener('DOMContentLoaded',()=>{
+  const menu=document.getElementById('appearance')
+  menu.value=mode
+  menu.onchange=()=>{
+   update(menu.value)
+   try{localStorage.setItem(key,mode)}catch{}
+   if(embedded)parent.dispatchEvent(new CustomEvent('appearance-change',{detail:mode}))
+  }
+ })
+})()
+</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#143733;font:16px/1.5 system-ui}main{display:grid;place-items:center;min-height:100dvh;padding:20px}form{background:white;border:1px solid #d8e2db;border-radius:22px;box-shadow:0 20px 58px #24453c0d;padding:clamp(24px,6vw,44px);width:min(100%,440px)}h1{font:normal 36px Georgia;margin:24px 0 10px}p,small{color:#516860}label{display:block;font-weight:600;font-size:14px;margin:26px 0 7px}input,button{font:inherit;border-radius:10px;padding:12px;width:100%;border:1px solid #abc1b8}button{cursor:pointer;color:white;background:#11685e;border:0;font-weight:600;margin:14px 0}button:disabled{opacity:.6}small{display:block;font-size:13px}svg{color:#12695d}#msg{color:#9c421c}header{height:42px;background:#103933;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:13px}header button{width:auto;padding:5px 14px;margin:0}iframe{display:block;border:0;width:100%;height:calc(100dvh - 42px)}[hidden]{display:none!important}
-#reset,#back{margin:0 0 14px;color:#12695d;background:transparent;padding:5px}#msg{font-size:14px;margin-bottom:12px}#msg:empty{display:none}#code{font:24px monospace;letter-spacing:.25em}label{margin-top:15px}#msg.ok{color:#11685e}</style></head><body>
-<main><form autocomplete="on">
+#reset,#back{margin:0 0 14px;color:#12695d;background:transparent;padding:5px}#msg{font-size:14px;margin-bottom:12px}#msg:empty{display:none}#code{font:24px monospace;letter-spacing:.25em}label{margin-top:15px}#msg.ok{color:#11685e}.appearance{float:right;display:flex;align-items:center;gap:7px;margin-top:3px}
+.appearance select{font:14px system-ui;border:1px solid #abc1b8;border-radius:9px;background:transparent;color:inherit;padding:7px 10px}
+@media screen{
+html[data-theme=dark]{color-scheme:dark}
+[data-theme=dark] body{background:#0e1c1b;color:#e6f1ec}
+[data-theme=dark] form{background:#182927;border-color:#314844;box-shadow:0 20px 58px #0003}
+[data-theme=dark] :is(p,small){color:#adc3bd}
+[data-theme=dark] :is(input,select,option){background:#203533;border-color:#46605b;color:#e6f1ec}
+[data-theme=dark] :is(svg,#reset,#msg.ok){color:#80dec5}
+[data-theme=dark] #submit{background:#80dec5;color:#102f2c}
+[data-theme=dark] #msg{color:#ffb499}
+[data-theme=dark] :focus-visible{outline:2px solid #91e6ce;outline-offset:2px}
+}
+</style></head><body>
+<main><form autocomplete="on"><div class="appearance"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 0 0 0 16Z" fill="currentColor"/></svg><select id="appearance" aria-label="Appearance" title="Appearance"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
 <svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="16" width="28" height="21" rx="5"/><path d="M12 16V11a8 8 0 0 1 16 0v5M20 24v6"/></svg>
 <h1>Health record</h1><p>Sign in to view your records on this device.</p>
 <div id="credentials">
